@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>足球精英</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+        }
+        
+        #gameCanvas {
+            border: 3px solid #e94560;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.5);
+        }
+        
+        #uiLayer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            pointer-events: auto;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        h1 {
+            color: #e94560;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.8);
+        }
+        
+        h2 {
+            color: #fff;
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #e94560, #f55f5f);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(233, 69, 96, 0.6);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, #0f3460, #16537e);
+        }
+        
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 16px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+        
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .skill-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .skill-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #e94560;
+            border-radius: 10px;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .skill-btn:hover:not(.disabled) {
+            background: rgba(233, 69, 96, 0.5);
+            transform: scale(1.1);
+        }
+        
+        .skill-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .skill-btn .cooldown {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            color: #e94560;
+            font-size: 10px;
+        }
+        
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .shop-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #555;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .shop-item:hover:not(.disabled) {
+            border-color: #e94560;
+            transform: translateY(-5px);
+        }
+        
+        .shop-item.owned {
+            border-color: #4caf50;
+        }
+        
+        .shop-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .shop-item .price {
+            color: #ffd700;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .skills-panel {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+            width: 400px;
+        }
+        
+        .skill-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #555;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: left;
+        }
+        
+        .skill-item h3 {
+            color: #e94560;
+            margin-bottom: 10px;
+        }
+        
+        .skill-item p {
+            color: #ccc;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .skill-level {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        
+        .upgrade-btn {
+            background: linear-gradient(45deg, #4caf50, #45a049);
+            padding: 8px 20px;
+            font-size: 14px;
+            margin: 0;
+        }
+        
+        #resultStats {
+            color: white;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        #resultStats p {
+            margin: 10px 0;
+            font-size: 18px;
+        }
+        
+        #resultStats .highlight {
+            color: #ffd700;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div id="uiLayer">
+            <!-- HUD -->
+            <div id="hud" class="hidden">
+                <div class="hud-item">
+                    <span>关卡:</span>
+                    <span id="levelDisplay">1</span>
+                </div>
+                <div class="hud-item">
+                    <span>进球:</span>
+                    <span id="goalsDisplay">0/3</span>
+                </div>
+                <div class="hud-item">
+                    <span>金币:</span>
+                    <span id="coinsDisplay">100</span>
+                </div>
+                <div class="hud-item">
+                    <button id="pauseBtn" class="btn" style="padding: 5px 15px; font-size: 12px;">暂停</button>
+                </div>
+            </div>
+            
+            <!-- 技能栏 -->
+            <div id="skillBar" class="skill-bar hidden">
+                <div class="skill-btn" id="speedSkill">
+                    <span>⚡</span>
+                    <span>加速</span>
+                    <span class="cooldown" id="speedCooldown"></span>
+                </div>
+                <div class="skill-btn" id="shieldSkill">
+                    <span>🛡️</span>
+                    <span>护盾</span>
+                    <span class="cooldown" id="shieldCooldown"></span>
+                </div>
+                <div class="skill-btn" id="teleportSkill">
+                    <span>✨</span>
+                    <span>瞬移</span>
+                    <span class="cooldown" id="teleportCooldown"></span>
+                </div>
+            </div>
+            
+            <!-- 开始界面 -->
+            <div id="startScreen" class="screen">
+                <h1>⚽ 足球精英 ⚽</h1>
+                <h2>控制球员，躲避防守，射门得分！</h2>
+                <button class="btn" id="startBtn">开始游戏</button>
+                <button class="btn btn-secondary" id="shopBtn">商店</button>
+                <button class="btn btn-secondary" id="skillsBtn">技能升级</button>
+            </div>
+            
+            <!-- 商店界面 -->
+            <div id="shopScreen" class="screen hidden">
+                <h1>🛍️ 商店</h1>
+                <h2>你的金币: <span id="shopCoins">100</span></h2>
+                
+                <h3 style="color: #fff; margin: 20px 0;">解锁球员</h3>
+                <div class="shop-grid" id="playerShop"></div>
+                
+                <h3 style="color: #fff; margin: 20px 0;">购买足球</h3>
+                <div class="shop-grid" id="ballShop"></div>
+                
+                <button class="btn" id="backFromShop">返回</button>
+            </div>
+            
+            <!-- 技能升级界面 -->
+            <div id="skillsScreen" class="screen hidden">
+                <h1>⬆️ 技能升级</h1>
+                <h2>你的金币: <span id="skillsCoins">100</span></h2>
+                
+                <div class="skills-panel" id="skillsPanel"></div>
+                
+                <button class="btn" id="backFromSkills">返回</button>
+            </div>
+            
+            <!-- 暂停界面 -->
+            <div id="pauseScreen" class="screen hidden">
+                <h1>游戏暂停</h1>
+                <button class="btn" id="resumeBtn">继续游戏</button>
+                <button class="btn btn-secondary" id="quitBtn">退出到主菜单</button>
+            </div>
+            
+            <!-- 关卡完成界面 -->
+            <div id="levelCompleteScreen" class="screen hidden">
+                <h1>🎉 关卡完成！</h1>
+                <div id="resultStats"></div>
+                <button class="btn" id="nextLevelBtn">下一关</button>
+                <button class="btn btn-secondary" id="menuBtn">返回主菜单</button>
+            </div>
+            
+            <!-- 游戏结束界面 -->
+            <div id="gameOverScreen" class="screen hidden">
+                <h1>💀 被抢断了！</h1>
+                <div id="gameOverStats"></div>
+                <button class="btn" id="retryBtn">重试</button>
+                <button class="btn btn-secondary" id="gameOverMenuBtn">返回主菜单</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
